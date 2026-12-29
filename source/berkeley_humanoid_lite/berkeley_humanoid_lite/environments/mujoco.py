@@ -1,6 +1,7 @@
 
 import time
 import threading
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -9,6 +10,29 @@ import mujoco.viewer
 
 from berkeley_humanoid_lite_lowlevel.policy.config import Cfg
 from berkeley_humanoid_lite_lowlevel.policy.gamepad import Se2Gamepad
+
+
+ROBOT_ASSET_DIR = Path("source/berkeley_humanoid_lite_assets/data/robots/berkeley_humanoid/berkeley_humanoid_lite")
+
+
+def load_mujoco_model(scene_name: str) -> mujoco.MjModel:
+    """Load a MuJoCo scene of the robot from the assets package.
+
+    The exported MJCF files refer to the temporary ``assets/merged/`` directory used during the Onshape export,
+    while the meshes are stored in the ``meshes/`` directory shared with the URDF. The mesh locations are
+    therefore resolved here before compiling the model.
+
+    Args:
+        scene_name (str): File name of the MJCF scene
+
+    Returns:
+        mujoco.MjModel: Compiled MuJoCo model
+    """
+    spec = mujoco.MjSpec.from_file(str(ROBOT_ASSET_DIR / "mjcf" / scene_name))
+    spec.meshdir = str((ROBOT_ASSET_DIR / "meshes").resolve())
+    for mesh in spec.meshes:
+        mesh.file = Path(mesh.file).name
+    return spec.compile()
 
 
 def quat_rotate_inverse(q: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
@@ -35,9 +59,9 @@ class MujocoEnv:
 
         # Load appropriate MJCF model based on robot configuration
         if cfg.num_joints == 22:
-            self.mj_model = mujoco.MjModel.from_xml_path("source/berkeley_humanoid_lite_assets/data/mjcf/bhl_scene.xml")
+            self.mj_model = load_mujoco_model("bhl_scene.xml")
         else:
-            self.mj_model = mujoco.MjModel.from_xml_path("source/berkeley_humanoid_lite_assets/data/mjcf/bhl_biped_scene.xml")
+            self.mj_model = load_mujoco_model("bhl_biped_scene.xml")
 
         self.mj_data = mujoco.MjData(self.mj_model)
         self.mj_model.opt.timestep = self.cfg.physics_dt

@@ -12,11 +12,12 @@ rate = RateLimiter(100)
 
 robot = Bimanual()
 
-robot.run(kp=20, kd=2, torque_limit=0.5)
+robot.start(kp=20, kd=2, torque_limit=0.5)
 
 try:
     while True:
-        obs = robot.step(np.zeros((10,), dtype=np.float32))
+        # 10 arm joints and 2 grippers
+        obs = robot.step(np.zeros((12,), dtype=np.float32))
 
         print(obs)
 

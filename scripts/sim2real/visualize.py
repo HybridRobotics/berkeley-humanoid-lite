@@ -34,5 +34,5 @@ if __name__ == "__main__":
     udp_receive_thread.daemon = True
     udp_receive_thread.start()
 
-    while True:
+    while visualizer.is_running():
         visualizer.step(robot_observation_buffer)

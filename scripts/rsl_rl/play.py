@@ -34,6 +34,7 @@ simulation_app = app_launcher.app
 """Rest everything follows."""
 
 import gymnasium as gym
+import onnx
 import os
 import torch
 
@@ -48,6 +49,22 @@ from isaaclab_tasks.utils import get_checkpoint_path, parse_env_cfg
 
 # Import extensions to set up environment tasks
 import berkeley_humanoid_lite.tasks  # noqa: F401
+
+
+def embed_config_in_onnx(onnx_path: str, config: dict):
+    """Store the deployment configuration in the metadata of an ONNX file.
+
+    The configuration is saved as a YAML string under the ``config`` key. The checkpoint path is left out, since it
+    is only valid on the machine that exported the policy.
+
+    Args:
+        onnx_path: The path to the ONNX file to update.
+        config: The deployment configuration.
+    """
+    config = {key: value for key, value in config.items() if key != "policy_checkpoint_path"}
+    model = onnx.load(onnx_path)
+    onnx.helper.set_model_props(model, {"config": OmegaConf.to_yaml(OmegaConf.create(config))})
+    onnx.save(model, onnx_path)
 
 
 def main():
@@ -171,6 +188,7 @@ def main():
         "action_limit_lower": -10000,
         "action_limit_upper": 10000,
     }
+    embed_config_in_onnx(os.path.join(export_model_dir, "policy.onnx"), deploy_config)
     if not os.path.exists("configs"):
         os.makedirs("configs")
     OmegaConf.save(deploy_config, "configs/policy_latest.yaml")

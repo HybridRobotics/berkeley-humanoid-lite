@@ -96,12 +96,11 @@ def main():
 
     # export policy to onnx/jit
     export_model_dir = os.path.join(os.path.dirname(resume_path), "exported")
-    export_policy_as_jit(
-        ppo_runner.alg.policy, ppo_runner.obs_normalizer, path=export_model_dir, filename="policy.pt"
-    )
-    export_policy_as_onnx(
-        ppo_runner.alg.policy, normalizer=ppo_runner.obs_normalizer, path=export_model_dir, filename="policy.onnx"
-    )
+    # since rsl-rl 3.0, the observation normalizer is part of the policy module
+    policy_nn = ppo_runner.alg.policy
+    normalizer = policy_nn.actor_obs_normalizer
+    export_policy_as_jit(policy_nn, normalizer=normalizer, path=export_model_dir, filename="policy.pt")
+    export_policy_as_onnx(policy_nn, normalizer=normalizer, path=export_model_dir, filename="policy.onnx")
 
     # === export the yaml config for deployment ===
     num_joints = len(env_cfg.scene.robot.init_state.joint_pos)
@@ -176,7 +175,7 @@ def main():
     OmegaConf.save(deploy_config, "configs/policy_latest.yaml")
 
     # reset environment
-    obs, _ = env.get_observations()
+    obs = env.get_observations()
     timestep = 0
     # simulate environment
     while simulation_app.is_running():

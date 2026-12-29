@@ -151,6 +151,9 @@ class MujocoSimulator(MujocoEnv):
         self.mj_data.qpos[7:] = self.cfg.default_joint_positions
         self.mj_data.qvel[:] = 0
 
+        # The observations are read from the sensors, which are only updated by a forward pass
+        mujoco.mj_forward(self.mj_model, self.mj_data)
+
         observations = self._get_observations()
         return observations
 

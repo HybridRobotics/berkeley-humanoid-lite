@@ -105,7 +105,8 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
     log_root_path = os.path.abspath(log_root_path)
     print(f"[INFO] Logging experiment in directory: {log_root_path}")
     # Write Isaac Lab internal logs to the project folder to avoid /tmp permission issues.
-    isaaclab_log_dir = os.path.join(log_root_path, "isaaclab")
+    # Keep them outside of log_root_path, where every directory is treated as a training run when loading checkpoints.
+    isaaclab_log_dir = os.path.abspath(os.path.join("logs", "isaaclab"))
     os.makedirs(isaaclab_log_dir, exist_ok=True)
     if hasattr(env_cfg.sim, "log_dir"):
         env_cfg.sim.log_dir = isaaclab_log_dir

@@ -43,6 +43,10 @@ class MujocoEnv:
         self.mj_model.opt.timestep = self.cfg.physics_dt
         self.mj_viewer = mujoco.viewer.launch_passive(self.mj_model, self.mj_data)
 
+    def is_running(self) -> bool:
+        """Check whether the viewer window is still open."""
+        return self.mj_viewer.is_running()
+
 
 class MujocoVisualizer(MujocoEnv):
     """MuJoCo simulation environment for the Berkeley Humanoid Lite robot.
@@ -137,8 +141,9 @@ class MujocoSimulator(MujocoEnv):
         self.command_velocity_yaw = 0.0
 
         # Start joystick thread
+        # reading the gamepad blocks until the next event, so use a daemon thread to not keep the process alive on exit
         self.command_controller = Se2Gamepad()
-        self.command_controller.run()
+        threading.Thread(target=self.command_controller.run_forever, daemon=True).start()
 
     def reset(self) -> torch.Tensor:
         """Reset the simulation environment to initial state.
